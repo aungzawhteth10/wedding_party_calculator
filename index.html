@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Wedding Room Cost Estimation</title>
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --dark-gold: #996515;
+            --cream: #FFF8E7;
+            --charcoal: #36454F;
+        }
+
+        body { 
+            font-family: "Yu Gothic", "MS Gothic", sans-serif;
+            margin: 0;
+            padding: 40px;
+            background: linear-gradient(135deg, var(--cream) 0%, #fff 100%);
+            color: var(--charcoal);
+            line-height: 1.6;
+        }
+
+        h1 {
+            color: var(--dark-gold);
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.2em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid rgba(212,175,55,0.2);
+            transition: all 0.3s ease;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--gold);
+            border-radius: 5px;
+            margin-top: 8px;
+            background: white;
+            color: var(--charcoal);
+            font-size: 1em;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--dark-gold);
+            box-shadow: 0 0 5px rgba(153,101,21,0.3);
+        }
+
+        .checkbox-group {
+            margin: 15px 0 15px 20px;
+        }
+
+        label {
+            display: block;
+            color: var(--charcoal);
+            text-decoration: underline dotted;
+        }
+
+        input[type="radio"], input[type="checkbox"] {
+            margin-right: 10px;
+            accent-color: var(--dark-gold);
+        }
+
+        .total {
+            background: linear-gradient(135deg, var(--dark-gold) 0%, var(--gold) 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            font-size: 1.3em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .total span {
+            transition: text-shadow 0.3s ease;
+        }
+
+        .total span:hover {
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        #placeInfo {
+            background: linear-gradient(to right, #fff, var(--cream));
+            border-left: 4px solid var(--gold);
+        }
+
+        #placeInfo div {
+            padding: 4px 0;
+        }
+
+        #plansSection, #optionsSection {
+            border-top: 2px solid rgba(212,175,55,0.3);
+        }
+
+        span[id^="min"], span[id="maxPeople"] {
+            color: var(--dark-gold);
+            font-weight: bold;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                max-width: 900px;
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>မင်္ဂလာဆောင်ခန်းမ စရိတ်တွက်ချက်ခြင်း</h1>
+    <div class="section">
+        <label for="placeSelect">နေရာရွေးချယ်ပါ:</label>
+        <select id="placeSelect">
+            <option value="">-- နေရာ --</option>
+        </select>
+    </div>
+    <div class="section" id="placeInfo" style="display:none;">
+        <div style="margin-bottom: 4px;">ဆံ့နိုင်သော လူဦးရေ ပမာဏ: <span id="maxPeople"></span> ဦးအထိသာ</div>
+        <div id="placeText" style="margin-bottom: 4px;"></div>
+        <div style="margin-bottom: 2px;">အနည်းဆုံးကျသင့်ငွေ:</div>
+        <div style="margin-left: 12px; margin-bottom: 2px;">သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်: <span id="minFeeNormal"></span></div>
+        <div style="margin-left: 12px;">တနင်္လာ～ကြာသပေတေး: <span id="minFeeDiscount"></span></div>
+    </div>
+    <div class="section">
+        <label for="peopleCount">လူဦးရေ:</label>
+        <input type="number" id="peopleCount" min="1" value="1">
+    </div>
+    <div class="section" id="plansSection" style="display:none;">
+        <div>Plan (တစ်ခုကို ရွေးချယ်ပါ):</div>
+        <div id="planText"></div>
+        <div id="plans" class="checkbox-group"></div>
+    </div>
+    <div class="section" id="optionsSection" style="display:none;">
+        <div>Options:<br>၄နာရီ လုပ်ပါမည် ဆိုလျှင် အခန်းခ ၁ နာရီထပ်ပေါင်းပေးပါ</div>
+        <div id="options" class="checkbox-group"></div>
+    </div>
+    <div class="section total">
+        စုစုပေါင်း: <span id="total">¥0</span><br>
+        အခြားကုန်ကျစရိတ်(5%): <span id="extraFee">¥0</span><br>
+        စုစုပေါင်း(5% ပါပြီး): <span id="grandTotal">¥0</span>
+    </div>
+
+    <script>
+        const placeData = {
+            "shinjuku_ekimae": {
+                "name": "新宿駅前会場",
+                "maxPeople": 180,
+                "showText": "ဖွင့်ချိန်: ၆နာရီ မှ ၂၄နာရီထိ",
+                "planText": "ခန်းမ အချိန် ၃နာရီ နှင့် 飲み放題 ၂နာရီ ပါဝင်သည်။",
+                "minFeeNormal": 660000,
+                "minFeeDiscount": 440000,
+                "plans": [
+                    { "name": "light(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 5500 },
+                    { "name": "casual(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 6600 },
+                    { "name": "standard(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 7700 },
+                    { "name": "premium(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 9900 },
+                    { "name": "luxury(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 13300 },
+                    { "name": "light(တနင်္လာ～ကြာသပေတေး)", "price": 4950 },
+                    { "name": "casual(တနင်လာ～ကြာသပေတေး)", "price": 5940 },
+                    { "name": "standard(တနင်လာ～ကြာသပေတေး)", "price": 7150 },
+                    { "name": "premium(တနင်လာ～ကြာသပေတေး)", "price": 9350 },
+                    { "name": "luxury(တနင်လာ～ကြာသပေတေး)", "price": 12750 }
+                ],
+                "options": [
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာညနေ၅နာရီ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 88000 },
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာညနေ၅နာရီ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 88000 },
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာညနေ၅နာရီ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 88000 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်္လာ～သောကြာညနေ၅နာရီ)", "price": 66000 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်္လာ～သောကြာညနေ၅နာရီ)", "price": 66000 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်္လာ～သောကြာညနေ၅နာရီ)", "price": 66000 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၁ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 8800 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "ပြင်ဆင်ရန်အခန်း ၂ (၁နာရီ) ※၃နာရီအထက်ယူရန်လိုအပ်", "price": 5500 },
+                    { "name": "projector + screen(၁ကြိမ်၊ တစ်ခု)", "price": 11000 },
+                    { "name": "projector + screen(၄ခု ၁set)", "price": 33000 },
+                    { "name": "ဆေးလိပ်သောက်ရန်နေရာ", "price": 11000 },
+                    { "name": "မိုက်၂ချောင်း", "price": 5500 },
+                    { "name": "သောင်း ၂၀ အာမခံ", "price": 8800 },
+                    { "name": "သောင်း ၃၀ အာမခံ", "price": 9680 },
+                    { "name": "သောင်း ၄၀ အာမခံ", "price": 10560 }
+                ]
+            },
+            "akihabara": {
+                "name": "秋葉原会場",
+                "maxPeople": 60,
+                "showText": "ဖွင့်ချိန်: ၉နာရီ မှ ၂၄နာရီထိ",
+                "planText": "ခန်းမ အချိန် ၃နာရီ နှင့် 飲み放題 ၂နာရီ ပါဝင်သည်။",
+                "minFeeNormal": 198000,
+                "minFeeDiscount": 165000,
+                "plans": [
+                    { "name": "casual(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 5500 },
+                    { "name": "standard(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 6600 },
+                    { "name": "premium(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 7700 },
+                    { "name": "casual(တနင်လာ～ကြာသပေတေး)", "price": 4950 },
+                    { "name": "standard(တနင်လာ～ကြာသပေတေး)", "price": 5940 },
+                    { "name": "premium(တနင်လာ～ကြာသပေတေး)", "price": 6930 }
+                ],
+                "options": [
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 19800 },
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 19800 },
+                    { "name": "အခန်းခ(၁နာရီ)(သောကြာ〜တနင်္ဂနွေ၊ အနီပိတ်ရက်)", "price": 19800 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်လာ～ကြာသပေတေး)", "price": 16500 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်လာ～ကြာသပေတေး)", "price": 16500 },
+                    { "name": "အခန်းခ(၁နာရီ)(တနင်လာ～ကြာသပေတေး)", "price": 16500 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "projector + screen(၁နာရီ)", "price": 11000 },
+                    { "name": "မိုက်၂ချောင်း", "price": 5500 },
+                    { "name": "သောင်း ၂၀ အာမခံ", "price": 5500 },
+                    { "name": "သောင်း ၃၀ အာမခံ", "price": 6050 },
+                    { "name": "သောင်း ၄၀ အာမခံ", "price": 6600 }
+                ]
+            }
+        };
+
+        const placeSelect = document.getElementById('placeSelect');
+        const plansSection = document.getElementById('plansSection');
+        const optionsSection = document.getElementById('optionsSection');
+        const plansDiv = document.getElementById('plans');
+        const optionsDiv = document.getElementById('options');
+        const totalSpan = document.getElementById('total');
+        const extraFeeSpan = document.getElementById('extraFee');
+        const grandTotalSpan = document.getElementById('grandTotal');
+        const placeInfo = document.getElementById('placeInfo');
+        const placeText = document.getElementById('placeText');
+        const maxPeopleSpan = document.getElementById('maxPeople');
+        const planTextElement = document.getElementById('planText');
+        const minFeeNormalSpan = document.getElementById('minFeeNormal');
+        const minFeeDiscountSpan = document.getElementById('minFeeDiscount');
+
+        const formatter = new Intl.NumberFormat('ja-JP', {
+            style: 'currency',
+            currency: 'JPY'
+        });
+
+        // Populate place select
+        for (const place in placeData) {
+            const opt = document.createElement('option');
+            opt.value = place;
+            opt.textContent = placeData[place].name;
+            placeSelect.appendChild(opt);
+        }
+
+        function renderCheckboxes(items, groupName) {
+            return items.map((item, idx) => {
+                const id = `${groupName}_${idx}`;
+                const inputType = groupName === 'plan' ? 'radio' : 'checkbox';
+                const name = groupName === 'plan' ? 'plan' : id;
+                
+                return `
+                    <label>
+                        <input type="${inputType}" name="${name}" data-price="${item.price}" class="${groupName}" id="${id}">
+                        ${item.name} (${formatter.format(item.price)})
+                    </label><br>
+                `;
+            }).join('');
+        }
+
+        function updateTotal() {
+            let total = 0;
+            const peopleCount = Number(document.getElementById('peopleCount').value) || 1;
+            
+            // Get selected plan cost
+            const selectedPlan = document.querySelector('input[name="plan"]:checked');
+            if (selectedPlan) {
+                total += Number(selectedPlan.getAttribute('data-price')) * peopleCount;
+            }
+            
+            // Add options cost
+            document.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+                total += Number(cb.getAttribute('data-price'));
+            });
+            
+            // Calculate extra fee and grand total
+            const extraFee = total * 0.05;
+            const grandTotal = total + extraFee;
+            
+            // Update all totals
+            totalSpan.textContent = formatter.format(total);
+            extraFeeSpan.textContent = formatter.format(extraFee);
+            grandTotalSpan.textContent = formatter.format(grandTotal);
+        }
+
+        // Add event listener for people count
+        document.getElementById('peopleCount').addEventListener('change', updateTotal);
+
+        placeSelect.addEventListener('change', function() {
+            const place = this.value;
+            if (!place) {
+                plansSection.style.display = 'none';
+                optionsSection.style.display = 'none';
+                plansDiv.innerHTML = '';
+                optionsDiv.innerHTML = '';
+                totalSpan.textContent = '¥0';
+                extraFeeSpan.textContent = '¥0';
+                grandTotalSpan.textContent = '¥0';
+                placeInfo.style.display = 'none';
+                planTextElement.textContent = ''; // Clear plan text
+                minFeeNormalSpan.textContent = '';
+                minFeeDiscountSpan.textContent = '';
+                return;
+            }
+            const data = placeData[place];
+            plansDiv.innerHTML = renderCheckboxes(data.plans, 'plan');
+            optionsDiv.innerHTML = renderCheckboxes(data.options, 'option');
+            plansSection.style.display = '';
+            optionsSection.style.display = '';
+            totalSpan.textContent = '¥0';
+            extraFeeSpan.textContent = '¥0';
+            grandTotalSpan.textContent = '¥0';
+            placeInfo.style.display = '';
+            placeText.textContent = data.showText;
+            maxPeopleSpan.textContent = data.maxPeople;
+            planTextElement.textContent = data.planText; // Display plan text
+            minFeeNormalSpan.textContent = formatter.format(data.minFeeNormal);
+            minFeeDiscountSpan.textContent = formatter.format(data.minFeeDiscount);
+
+            // Add event listeners to checkboxes and radio buttons
+            document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(cb => {
+                cb.addEventListener('change', updateTotal);
+            });
+        });
+    </script>
+</body>
+</html>
